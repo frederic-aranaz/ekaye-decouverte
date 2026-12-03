@@ -417,6 +417,12 @@
     }
     .btn-principal:active { transform: scale(0.99); }
     .btn-principal:disabled { opacity: 0.5; cursor: default; }
+    .btn-vider {
+      margin-left: auto;
+      font-size: 11px; font-weight: 400;
+      text-transform: none; letter-spacing: 0;
+      padding: 0.3rem 0.7rem;
+    }
     .btn-second {
       background: transparent;
       border: 1px solid var(--border);
@@ -658,7 +664,13 @@
 
   <!-- ── Coordonnées ── -->
   <div class="section">
-    <div class="sec-title">&#128100; Ses coordonnées</div>
+    <!-- « Vider » (v25) : un contact repris du carnet par erreur, ou une fiche ouverte
+         qui ne la concerne pas, se défaisait champ par champ. Ne touche QU'AUX
+         coordonnées : la demande, les photos et la signature restent. -->
+    <div class="sec-title">&#128100; Ses coordonnées
+      <button type="button" class="btn-second btn-vider" id="btnViderCoordonnees"
+              onclick="viderCoordonnees()">&#10005; Vider</button>
+    </div>
 
     <div class="fb duo champ-suggest">
       <div>
@@ -871,7 +883,7 @@
 
   // Doit suivre VERSION dans sw.js — affichée dans les réglages pour qu'on sache, depuis
   // le téléphone, si la page servie est bien la dernière publiée.
-  var VERSION_PAGE = 'v24';
+  var VERSION_PAGE = 'v25';
 
   var CLE_URL        = 'ekaye_decouverte_url_api';
   var CLE_ACCES      = 'ekaye_decouverte_cle';
@@ -1945,6 +1957,27 @@
       verse: choix.reglement === 'Rien versé' ? '' : valeur1('montantVerse'),
       modePaiement: choix.reglement === 'Rien versé' ? '' : choix.modePaiement
     };
+  }
+
+  // Le bouton « Vider » de la section (v25) : les seules coordonnées. La demande, les
+  // photos, la signature et le bon restent — c'est la personne qui était fausse, pas
+  // ce qu'on a constaté. Les encarts solde et rendez-vous se referment avec le nom.
+  function viderCoordonnees() {
+    ['nom', 'prenom', 'telephone', 'email', 'adresse', 'codePostal', 'ville']
+      .forEach(function (id) { document.getElementById(id).value = ''; });
+    choisirPays(PAYS_PAR_DEFAUT);
+    masquerSuggestionsVille();
+    masquerSuggestionsCommune();
+    masquerSuggestionsContact();
+    clearTimeout(contactRechercheTimer);
+    contactRecherche = '';
+    codePostalRecherche = '';
+    communeRecherche = '';
+    bonOuvertForm = '';
+    rdvOuvertForm = '';
+    majBonsAttente();
+    majRdvAttente();
+    document.getElementById('nom').focus();
   }
 
   // Le lieu, le nom de l'expo et la date restent en place : c'est le même stand et le
