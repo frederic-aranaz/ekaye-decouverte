@@ -35,6 +35,15 @@
       --shadow:   0 2px 12px rgba(0,0,0,0.4), 0 1px 3px rgba(0,0,0,0.3);
       --r:        12px;
       --font:     'Segoe UI', system-ui, -apple-system, Arial, sans-serif;
+      /* La page est sombre : le dire au navigateur (v26). Sans cela, il dessinait les
+         icônes calendrier et horloge des champs date et heure en gris foncé sur fond
+         presque noir — invisibles — et ouvrait ses sélecteurs en blanc. */
+      color-scheme: dark;
+    }
+    input[type="date"]::-webkit-calendar-picker-indicator,
+    input[type="time"]::-webkit-calendar-picker-indicator {
+      opacity: 1;
+      cursor: pointer;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -883,7 +892,7 @@
 
   // Doit suivre VERSION dans sw.js — affichée dans les réglages pour qu'on sache, depuis
   // le téléphone, si la page servie est bien la dernière publiée.
-  var VERSION_PAGE = 'v25';
+  var VERSION_PAGE = 'v26';
 
   var CLE_URL        = 'ekaye_decouverte_url_api';
   var CLE_ACCES      = 'ekaye_decouverte_cle';
