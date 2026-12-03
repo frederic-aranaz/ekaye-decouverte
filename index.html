@@ -77,6 +77,9 @@
     }
     .topbar h1  { font-size: 15px; font-weight: 600; color: #e8d8b0; }
     .topbar-sub { font-size: 11px; color: var(--text-3); margin-top: 2px; }
+    /* Page et script sur deux lignes (v27) : sur une seule, le repli tombait au milieu
+       d'une date sur un écran de téléphone. */
+    #versionPage { white-space: pre-line; line-height: 1.35; }
     /* Lien vers le classeur, à droite du titre — même geste que sur la page de
        vente. Pas de `margin-left: auto` ici : c'est `.etat-reseau` qui ouvre
        déjà la zone de droite, et deux marges automatiques se partageraient
@@ -892,7 +895,25 @@
 
   // Doit suivre VERSION dans sw.js — affichée dans les réglages pour qu'on sache, depuis
   // le téléphone, si la page servie est bien la dernière publiée.
-  var VERSION_PAGE = 'v26';
+  var VERSION_PAGE = 'v27';
+  // L'heure de PUBLICATION de la page (v27), à mettre à jour avec VERSION_PAGE. Sans
+  // elle, la ligne de version ne datait que le script : publier la page ne changeait
+  // rien à l'heure affichée, et on ne savait pas de quand datait la page servie.
+  var DATE_VERSION_PAGE = '03/12/2026 à 22h29';
+
+  // « 03/12/2026 à 22h40 » devient « 03/12 22h40 » sous le titre : la colonne du titre
+  // est étroite au téléphone (les boutons de droite la mangent), et l'année ne
+  // départage rien entre deux versions. Les réglages, eux, gardent la date entière.
+  function dateCourte(date) {
+    return String(date || '').replace(/^(\d\d\/\d\d)\/\d{4} à /, '$1 ');
+  }
+
+  // « Page v27 — 03/12 22h40 » sous le titre ; `entiere` pour les réglages.
+  function libellePage(entiere) {
+    if (!DATE_VERSION_PAGE) return 'Page ' + VERSION_PAGE;
+    return 'Page ' + VERSION_PAGE + ' — ' +
+      (entiere ? DATE_VERSION_PAGE : dateCourte(DATE_VERSION_PAGE));
+  }
 
   var CLE_URL        = 'ekaye_decouverte_url_api';
   var CLE_ACCES      = 'ekaye_decouverte_cle';
@@ -3267,7 +3288,7 @@
   function afficherVersionScript(numero, date) {
     if (!numero) return;
     document.getElementById('versionPage').textContent =
-      'Page ' + VERSION_PAGE + ' · Script @' + numero + (date ? ' — ' + date : '');
+      libellePage() + '\n' + 'Script @' + numero + (date ? ' — ' + dateCourte(date) : '');
   }
 
   function chargerListes() {
@@ -3295,12 +3316,12 @@
     majEtatCle();
     // La version s'affiche : c'est le seul moyen, depuis le téléphone, de savoir s'il
     // sert encore l'ancienne page en cache ou celle qui vient d'être publiée.
-    document.getElementById('infoVersion').textContent = 'Page ' + VERSION_PAGE + '.';
+    document.getElementById('infoVersion').textContent = libellePage(true) + '.';
     // La même sous le titre, visible sans ouvrir les réglages : c'est là qu'on
     // regarde quand on se demande si le téléphone a quitté l'ancienne page.
     // Posée depuis VERSION_PAGE et pas écrite en dur : le texte du HTML n'est
     // qu'un repli, et il mentirait le jour où la constante change sans lui.
-    document.getElementById('versionPage').textContent = 'Page ' + VERSION_PAGE;
+    document.getElementById('versionPage').textContent = libellePage();
     majSousTitre();
 
     var enCache = null;
