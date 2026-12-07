@@ -11,7 +11,7 @@
  * l'ancienne indéfiniment : c'est le seul piège de ce fichier.
  */
 
-var VERSION = 'v27';  // v27 : la page affiche sa propre date de publication (03/12/2026)
+var VERSION = 'v28';  // v28 : bannière EKAYE en tête, gardée en cache pour le hors-ligne (07/12/2026) · v27 : la page affiche sa propre date de publication (03/12/2026)
 // v11 : lien vers le classeur a droite du titre (16/10/2026)
 // v10 : le refus de cle dit ou chercher (29/09/2026)
 var CACHE = 'ekaye-decouverte-' + VERSION;
@@ -22,7 +22,8 @@ var FICHIERS = [
   'manifest.webmanifest',
   'icone.svg',
   'icone-maskable.svg',
-  'apple-touch-icon.png'
+  'apple-touch-icon.png',
+  'banniere-ekaye.jpg'
 ];
 
 self.addEventListener('install', function (e) {

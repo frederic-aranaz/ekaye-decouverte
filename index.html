@@ -58,6 +58,9 @@
 
     .wrap { max-width: 700px; margin: 0 auto; padding-bottom: 3rem; }
 
+    /* ── Bannière EKAYE en tête, comme le registre de vente et la fiche d'intervention ── */
+    .banniere { width: 100%; display: block; max-height: 180px; object-fit: cover; }
+
     /* ── Barre du haut ── */
     .topbar {
       background: #1a1510;
@@ -509,6 +512,8 @@
 
 <div class="wrap">
 
+  <img class="banniere" src="banniere-ekaye.jpg" alt="EKAYE — Luminaire en vitrail sur mesure à Libourne">
+
   <div class="topbar">
     <div class="topbar-icon">&#9670;</div>
     <div>
@@ -895,11 +900,11 @@
 
   // Doit suivre VERSION dans sw.js — affichée dans les réglages pour qu'on sache, depuis
   // le téléphone, si la page servie est bien la dernière publiée.
-  var VERSION_PAGE = 'v27';
-  // L'heure de PUBLICATION de la page (v27), à mettre à jour avec VERSION_PAGE. Sans
+  var VERSION_PAGE = 'v28';
+  // L'heure de PUBLICATION de la page (v28), à mettre à jour avec VERSION_PAGE. Sans
   // elle, la ligne de version ne datait que le script : publier la page ne changeait
   // rien à l'heure affichée, et on ne savait pas de quand datait la page servie.
-  var DATE_VERSION_PAGE = '03/12/2026 à 22h29';
+  var DATE_VERSION_PAGE = '07/12/2026 à 13h22';
 
   // « 03/12/2026 à 22h40 » devient « 03/12 22h40 » sous le titre : la colonne du titre
   // est étroite au téléphone (les boutons de droite la mangent), et l'année ne
