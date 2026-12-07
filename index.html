@@ -900,7 +900,7 @@
    - tout champ date ouvre le calendrier d'un appui n'importe où dans le champ (automatique) ;
    - SaisieAssistee.adresse(champ, options) : suggestions en tapant — lieux connus de l'appli,
      puis adresses de la Base Adresse Nationale (data.geopf.fr, sans clé), autour de Libourne.
-   options : locales(saisie) → [{ valeur, sous, type, donnees }] · rue / ville / cp : champs (ou id) à
+   options : locales(saisie) → [{ valeur, sous, type, remplir? }] · rue / ville / cp : champs (ou id) à
    remplir depuis une adresse BAN (le champ principal reçoit alors « n° rue ») · villeAvecCp : la ville
    reçoit « 33500 Libourne » · communes : chercher des communes (champ ville seul) · choisi(s) : rappel. */
 var SaisieAssistee = (function () {
@@ -979,8 +979,22 @@ var SaisieAssistee = (function () {
 
     function placer() {
       // Même parent que le champ : ses offsetTop/Left sont dans le même repère que la liste.
-      var cs = getComputedStyle(champ), fond = cs.backgroundColor;
-      if (!fond || fond === 'transparent' || /rgba\(.*,\s*0\)$/.test(fond)) fond = '#fff';
+      // Fond : celui du champ, sinon (champ transparent ou voilé) le premier fond opaque des
+      // parents, puis celui de la page ; jamais un blanc par défaut sous un texte clair.
+      var cs = getComputedStyle(champ), fond = '', x = champ;
+      while (x && x.nodeType === 1 && !fond) {
+        var m = getComputedStyle(x).backgroundColor.match(/rgba?\(([^)]+)\)/);
+        if (m) {
+          var v = m[1].split(',').map(Number);
+          if (v.length < 4 || v[3] >= 0.85) fond = 'rgb(' + v[0] + ',' + v[1] + ',' + v[2] + ')';
+        }
+        x = x.parentElement;
+      }
+      if (!fond) {
+        // Aucun fond posé : déduire du texte (texte clair → page sombre)
+        var t = (cs.color.match(/\d+/g) || [0, 0, 0]).map(Number);
+        fond = (t[0] + t[1] + t[2]) / 3 > 140 ? '#1e1b17' : '#fff';
+      }
       liste.style.background = fond;
       liste.style.color = cs.color;
       liste.style.fontFamily = cs.fontFamily;
@@ -1053,7 +1067,7 @@ var SaisieAssistee = (function () {
       } else if (p && opt.communes && opt.villeAvecCp) {
         champ.value = p.postcode + ' ' + p.city;
       } else {
-        champ.value = s.valeur;
+        champ.value = s.remplir || s.valeur;   // remplir : ce qui va dans le champ si ≠ libellé (client → adresse)
       }
       declencher(champ);
       if (opt.choisi) { try { opt.choisi(s); } catch (e) {} }
@@ -1115,11 +1129,11 @@ var SaisieAssistee = (function () {
 
   // Doit suivre VERSION dans sw.js — affichée dans les réglages pour qu'on sache, depuis
   // le téléphone, si la page servie est bien la dernière publiée.
-  var VERSION_PAGE = 'v29';
+  var VERSION_PAGE = 'v30';
   // L'heure de PUBLICATION de la page (v29), à mettre à jour avec VERSION_PAGE. Sans
   // elle, la ligne de version ne datait que le script : publier la page ne changeait
   // rien à l'heure affichée, et on ne savait pas de quand datait la page servie.
-  var DATE_VERSION_PAGE = '07/12/2026 à 14h13';
+  var DATE_VERSION_PAGE = '07/12/2026 à 17h18';
 
   // « 03/12/2026 à 22h40 » devient « 03/12 22h40 » sous le titre : la colonne du titre
   // est étroite au téléphone (les boutons de droite la mangent), et l'année ne
