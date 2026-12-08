@@ -11,7 +11,7 @@
  * l'ancienne indéfiniment : c'est le seul piège de ce fichier.
  */
 
-var VERSION = 'v30';  // v30 : module de saisie assistée corrigé (fond de liste, remplissage) (07/12/2026) · v29 : saisie automatique des adresses (BAN), calendrier d'un appui sur les dates (07/12/2026) · v28 : bannière EKAYE en tête, gardée en cache pour le hors-ligne (07/12/2026) · v27 : la page affiche sa propre date de publication (03/12/2026)
+var VERSION = 'v31';  // v31 : supplément au bon (transport, option) dans l'encaissement du solde (08/12/2026) · v30 : module de saisie assistée corrigé (fond de liste, remplissage) (07/12/2026) · v29 : saisie automatique des adresses (BAN), calendrier d'un appui sur les dates (07/12/2026) · v28 : bannière EKAYE en tête, gardée en cache pour le hors-ligne (07/12/2026) · v27 : la page affiche sa propre date de publication (03/12/2026)
 // v11 : lien vers le classeur a droite du titre (16/10/2026)
 // v10 : le refus de cle dit ou chercher (29/09/2026)
 var CACHE = 'ekaye-decouverte-' + VERSION;

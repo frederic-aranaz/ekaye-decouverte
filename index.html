@@ -1129,11 +1129,11 @@ var SaisieAssistee = (function () {
 
   // Doit suivre VERSION dans sw.js — affichée dans les réglages pour qu'on sache, depuis
   // le téléphone, si la page servie est bien la dernière publiée.
-  var VERSION_PAGE = 'v30';
+  var VERSION_PAGE = 'v31';
   // L'heure de PUBLICATION de la page (v29), à mettre à jour avec VERSION_PAGE. Sans
   // elle, la ligne de version ne datait que le script : publier la page ne changeait
   // rien à l'heure affichée, et on ne savait pas de quand datait la page servie.
-  var DATE_VERSION_PAGE = '07/12/2026 à 17h18';
+  var DATE_VERSION_PAGE = '08/12/2026 à 16h06';
 
   // « 03/12/2026 à 22h40 » devient « 03/12 22h40 » sous le titre : la colonne du titre
   // est étroite au téléphone (les boutons de droite la mangent), et l'année ne
@@ -3071,11 +3071,34 @@ var SaisieAssistee = (function () {
     catch (e) { afficherMessage('err', 'Mémoire du téléphone pleine : encaissement NON gardé.'); return false; }
   }
 
-  // Reste affiché = reste du serveur moins ce qui attend encore dans la file.
+  // Reste affiché = reste du serveur, plus les suppléments et moins les versements qui
+  // attendent encore dans la file (v31 : un supplément augmente le reste).
   function resteLocal(bon) {
     var enAttente = fileSoldes().filter(function (e) { return e.idFiche === bon.idFiche; })
-      .reduce(function (s, e) { return s + centimes(e.montant); }, 0);
+      .reduce(function (s, e) {
+        return s + centimes(e.montant) - (e.supplement ? centimes(e.supplement.montant) : 0);
+      }, 0);
     return Math.max(centimes(bon.reste) - enAttente, 0) / 100;
+  }
+
+  // Supplément saisi dans l'encart ouvert : { montant, libelle } ou null. montant null =
+  // illisible (le refus se fait à la validation).
+  function supplementSaisi() {
+    var m = document.getElementById('soldeSupMontant');
+    var l = document.getElementById('soldeSupLibelle');
+    if (!m || !m.value.trim()) return null;
+    return { montant: lireMontant(m.value), libelle: (l ? l.value : '').trim() };
+  }
+
+  // Le montant encaissé suit le supplément : reste + supplément, tant qu'on ne l'a pas
+  // retouché à la main.
+  function majMontantAvecSupplement(idFiche) {
+    var bon = bonsOuverts.find(function (b) { return b.idFiche === idFiche; });
+    var champ = document.getElementById('soldeMontant');
+    if (!bon || !champ || champ.dataset.touche === '1') return;
+    var sup = supplementSaisi();
+    var total = resteLocal(bon) + (sup && sup.montant ? sup.montant : 0);
+    champ.value = formaterEuros(Math.round(total * 100) / 100).replace(' €', '').replace(/\s/g, '');
   }
 
   function bonsCorrespondants() {
@@ -3108,6 +3131,9 @@ var SaisieAssistee = (function () {
       var entete = '<div>Bon <strong>' + echapper(b.numeroBon) + '</strong> — ' + echapper(qui) + '</div>' +
         '<div class="bon-detail">' + echapper([b.objet, b.date ? 'du ' + b.date : ''].filter(Boolean).join(' · ')) +
         ' · total ' + formaterEuros(b.montantTotal) + ', déjà versé ' + formaterEuros(b.montantTotal - b.reste) + '</div>' +
+        (b.supplements || []).map(function (s) {
+          return '<div class="bon-detail">dont supplément : ' + echapper(s.libelle) + ' ' + formaterEuros(s.montant) + '</div>';
+        }).join('') +
         lignesAttente;
       if (centimes(reste) <= 0) {
         return '<div class="bon-attente">' + entete + '<div>Plus rien à encaisser.</div></div>';
@@ -3117,7 +3143,13 @@ var SaisieAssistee = (function () {
         corps = '<div class="bon-form">' +
           '<div class="fl">Montant encaissé</div>' +
           '<input type="text" class="fv" id="soldeMontant" inputmode="decimal" autocomplete="off" value="' +
-          formaterEuros(reste).replace(' €', '').replace(/\s/g, '') + '">' +
+          formaterEuros(reste).replace(' €', '').replace(/\s/g, '') + '" oninput="this.dataset.touche=\'1\'">' +
+          '<div class="fl">Supplément au bon — transport, option… (facultatif)</div>' +
+          '<div style="display:flex;gap:0.5rem">' +
+          '<input type="text" class="fv" id="soldeSupMontant" inputmode="decimal" autocomplete="off" placeholder="0,00" ' +
+          'style="flex:0 0 32%" oninput="majMontantAvecSupplement(\'' + b.idFiche + '\')">' +
+          '<input type="text" class="fv" id="soldeSupLibelle" autocomplete="off" placeholder="Transport FedEx" style="flex:1">' +
+          '</div>' +
           '<div class="fl">Qui encaisse, et comment</div>' +
           '<div class="pills" id="pillsSoldeMode">' + listes.modesPaiement.concat([PAR_LAM]).map(function (m) {
             var on = modeSolde[b.idFiche] === m;
@@ -3148,11 +3180,19 @@ var SaisieAssistee = (function () {
   function ouvrirSolde(idFiche) { bonOuvertForm = idFiche; majBonsAttente(); }
   function fermerSolde() { bonOuvertForm = ''; majBonsAttente(); }
   function choisirModeSolde(idFiche, mode) {
-    var saisi = document.getElementById('soldeMontant');
-    var garde = saisi ? saisi.value : null;
+    // Le nouvel encart remplace l'ancien : tout ce qui est tapé est remis en place.
+    var gardes = ['soldeMontant', 'soldeSupMontant', 'soldeSupLibelle'].map(function (id) {
+      var c = document.getElementById(id);
+      return c ? { id: id, valeur: c.value, touche: c.dataset.touche } : null;
+    });
     modeSolde[idFiche] = mode;
     majBonsAttente();
-    if (garde !== null && document.getElementById('soldeMontant')) document.getElementById('soldeMontant').value = garde;
+    gardes.forEach(function (g) {
+      var c = g && document.getElementById(g.id);
+      if (!c) return;
+      c.value = g.valeur;
+      if (g.touche) c.dataset.touche = g.touche;
+    });
   }
 
   function validerSolde(idFiche) {
@@ -3162,16 +3202,22 @@ var SaisieAssistee = (function () {
     var reste = resteLocal(bon);
     var mode = modeSolde[idFiche];
     var saisiPar = choix.saisiPar || localStorage.getItem(CLE_SAISISSEUR) || '';
+    var sup = supplementSaisi();
     if (montant === null || centimes(montant) <= 0) { afficherMessage('err', 'Montant du solde illisible.'); return; }
+    if (sup && (sup.montant === null || centimes(sup.montant) <= 0)) { afficherMessage('err', 'Montant du supplément illisible.'); return; }
+    if (sup && !sup.libelle) { afficherMessage('err', 'Dites ce qu\'est le supplément (transport, option…).'); return; }
+    if (sup) reste = Math.round((reste + sup.montant) * 100) / 100;
     if (centimes(montant) > centimes(reste)) {
-      afficherMessage('err', formaterEuros(montant) + ' dépasse le reste à payer (' + formaterEuros(reste) + ').');
+      afficherMessage('err', formaterEuros(montant) + ' dépasse le reste à payer (' + formaterEuros(reste) + ').' +
+        (sup ? '' : ' Transport ou option en plus ? Indiquez-le en supplément.'));
       return;
     }
     if (!mode) { afficherMessage('err', 'Choisissez le mode de paiement du solde.'); return; }
     if (!saisiPar) { afficherMessage('err', 'Indiquez qui encaisse (« Qui saisit », en haut).'); return; }
     var qui = [bon.prenom, bon.nom].filter(Boolean).join(' ');
     var parLam = mode === PAR_LAM;
-    if (!window.confirm((parLam
+    if (!window.confirm((sup ? 'Ajouter ' + formaterEuros(sup.montant) + ' (' + sup.libelle + ') au bon, puis\n' : '') +
+        (parLam
         ? 'Marquer ' + formaterEuros(montant) + ' encaissés PAR LA BOUTIQUE LAM sur le bon '
         : 'Encaisser ' + formaterEuros(montant) + ' ' + mode + ' sur le bon ') + bon.numeroBon +
         ' (' + qui + ') ?' + (parLam ? '\n\nRien ne sera envoyé à votre registre : la vente y arrivera par l\'import LAM.' : ''))) return;
@@ -3182,6 +3228,7 @@ var SaisieAssistee = (function () {
       montant: montant, modePaiement: parLam ? '' : mode, parLam: parLam, saisiPar: saisiPar,
       lieu: choix.lieu || '', date: new Date().toISOString()
     };
+    if (sup) enc.supplement = { montant: sup.montant, libelle: sup.libelle };
     var file = fileSoldes(); file.push(enc);
     if (!sauverFileSoldes(file)) return;
     bonOuvertForm = '';
